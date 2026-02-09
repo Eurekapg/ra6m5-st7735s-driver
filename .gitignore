@@ -1,0 +1,75 @@
+# Keil MDK Files
+*.uvguix.*
+*.uvopt
+*.bak
+*.dep
+*.d
+*.crf
+*.lst
+*.map
+*.lnp
+*.axf
+*.htm
+*.sct
+*.fed
+*.iex
+*.hex
+*.bin
+DebugConfig/
+Listings/
+Objects/
+RTE/
+
+# e2 studio / Eclipse Files
+.metadata/
+.settings/
+.cproject
+.project
+Debug/
+Release/
+*.launch
+
+# Renesas FSP Generated (keep ra_gen but exclude some)
+.secure_xml
+
+# Backup Files
+*~
+*.swp
+*.swo
+*.orig
+*.tmp
+*.temp
+nul
+
+# OS Files
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# IDE User-Specific Files
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
+
+# Visual Studio Code
+.vscode/
+*.code-workspace
+
+# Build Output
+build/
+output/
+dist/
+
+# Log Files
+*.log
+
+# Compressed Archives (but keep documentation PDFs)
+*.zip
+*.rar
+*.7z
+*.tar.gz
+
+# Keep These Important Files
+!*.pdf
+!DshanMCU_RA6M5_V4.0.pdf

@@ -1,0 +1,145 @@
+===============================================================
+  配置硬件SPI以获得最佳性能
+  ST7735S Driver v2.0 - Hardware SPI Setup Guide
+===============================================================
+
+【为什么要配置硬件SPI？】
+- 软件SPI速度：约 50-100 KB/s
+- 硬件SPI速度：约 1-2 MB/s (快10-20倍)
+- 帧缓冲刷新时间：软件SPI约400ms，硬件SPI约40ms
+- CPU占用：硬件SPI占用极低，软件SPI占用高
+
+【配置步骤】
+
+步骤1：打开FSP配置工具
+------------------------------------------------------------
+1. 双击打开 configuration.xml
+2. 等待 FSP Configuration 窗口打开
+
+步骤2：添加SPI模块
+------------------------------------------------------------
+1. 在左侧 Stacks 标签页
+2. 点击 "New Stack"
+3. 选择 Connectivity → SPI (r_spi)
+4. 点击 "Add"
+
+步骤3：配置SPI参数
+------------------------------------------------------------
+在 Properties 窗口中设置：
+
+【General】
+- Name: g_spi0 (保持默认)
+- Channel: 0
+- Operating Mode: Master
+- Clock Phase: Data sampling on odd edge, data variation on even edge
+- Clock Polarity: Low when idle
+- Mode Fault Error: Disable
+
+【Bitrate】
+- Bitrate: 8000000 (8MHz，可根据需要调整)
+  * 建议范围：4MHz - 16MHz
+  * 太高可能不稳定，太低速度慢
+
+【Pins】
+- Bit Rate Modulation: Disable
+- Bit Width: 8 Bits
+
+步骤4：配置引脚分配
+------------------------------------------------------------
+1. 切换到 Pins 标签页
+2. 找到 Connectivity: SPI → SPI0
+3. 配置引脚：
+   - MISOA (P202): 不使用（显示器只需要MOSI）
+   - MOSIA (P203): 选择 P002 (对应原来的软件SPI MOSI)
+   - RSPCKA (P204): 选择 P511 (对应原来的软件SPI SCK)
+   - SSLA0 (P205): 不使用（手动控制CS引脚）
+
+   注意：如果上述引脚不可用，可以选择其他SPI引脚，
+         但需要相应修改驱动配置中的引脚定义。
+
+步骤5：生成代码
+------------------------------------------------------------
+1. 点击右上角 "Generate Project Content"
+2. 等待代码生成完成
+3. 关闭FSP配置工具
+
+步骤6：启用驱动中的硬件SPI支持
+------------------------------------------------------------
+1. 打开 src/st7735s.h
+2. 找到第27行左右：
+   // #define ST7735_ENABLE_HARDWARE_SPI
+3. 取消注释（删除前面的 //）：
+   #define ST7735_ENABLE_HARDWARE_SPI
+4. 保存文件
+
+步骤7：修改应用代码
+------------------------------------------------------------
+打开 src/hal_entry.c，修改初始化代码：
+
+【修改前（软件SPI）】
+ST7735_Config_t config = {
+    .pins = ST7735_DEFAULT_PIN_CONFIG(),
+    .spi_mode = ST7735_SPI_SOFTWARE,
+    .buffer_mode = ST7735_BUFFER_ENABLED,
+    .p_spi = NULL
+};
+ST7735_InitEx(&config);
+
+【修改后（硬件SPI）】
+extern spi_instance_t g_spi0;  // FSP生成的SPI实例
+
+ST7735_Config_t config = {
+    .pins = ST7735_DEFAULT_PIN_CONFIG(),
+    .spi_mode = ST7735_SPI_HARDWARE,       // 改为硬件SPI
+    .buffer_mode = ST7735_BUFFER_ENABLED,
+    .p_spi = &g_spi0                       // 传入SPI实例指针
+};
+ST7735_InitEx(&config);
+
+步骤8：编译和测试
+------------------------------------------------------------
+1. 编译项目（应该没有错误）
+2. 下载到开发板
+3. 观察LCD显示效果（应该非常流畅）
+
+【常见问题】
+
+Q: 编译出现 "undefined reference to g_spi0" 错误
+A: 确保步骤5中生成了代码，并且 ra_gen/hal_data.c 中包含 g_spi0
+
+Q: 显示乱码或不显示
+A: 检查SPI时钟极性和相位配置，应该是 Mode 0 (CPOL=0, CPHA=0)
+
+Q: 速度没有明显提升
+A: 检查 .spi_mode 是否设置为 ST7735_SPI_HARDWARE
+
+Q: 我想使用其他SPI通道（SPI1等）
+A: 可以，在FSP中选择对应通道，代码中使用 g_spi1 等
+
+【性能对比】
+
+操作                  | 软件SPI    | 硬件SPI    | 提升倍数
+---------------------|-----------|-----------|----------
+刷新全屏40KB         | ~400ms    | ~40ms     | 10x
+绘制100个圆          | ~1200ms   | ~120ms    | 10x
+播放动画(30fps)      | 不可能     | 流畅      | --
+CPU占用              | 很高       | 极低      | --
+
+【推荐配置】
+
+最佳配置（速度+流畅度）：
+- SPI模式：硬件SPI，时钟8-16MHz
+- 缓冲模式：启用帧缓冲
+- 适用场景：动画、游戏、复杂图形
+
+经济配置（节省内存）：
+- SPI模式：硬件SPI，时钟8MHz
+- 缓冲模式：禁用缓冲
+- 适用场景：简单文本、静态显示
+
+如有问题，参考 ST7735S_README.txt 或联系技术支持。
+
+===============================================================
+文档版本: 1.0
+日期: 2026-02-08
+===============================================================
